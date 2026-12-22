@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROLE CHECK — Directorio</title>
+<style>
+:root{color-scheme:light;--ink:#292824;--muted:#77736d;--line:#e7e2da;--paper:#f7f5f1;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:48px 20px 30px;text-align:center;border-bottom:1px solid var(--line);background:#fff}
+h1{margin:0;font-family:Georgia,serif;font-size:clamp(2.2rem,7vw,3.6rem);letter-spacing:.13em;font-weight:500}
+.kicker{font-size:.72rem;letter-spacing:.2em;color:var(--muted);margin-top:7px}
+main{max-width:900px;margin:28px auto;padding:0 18px 60px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+input,select{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);font:inherit}
+input{flex:1;min-width:210px}select{min-width:160px}
+.summary{color:var(--muted);font-size:.86rem;margin:0 0 18px}
+.group{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.group summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:650}
+.group summary::-webkit-details-marker{display:none}.group summary:after{content:"＋";color:var(--muted);font-size:1.2rem}.group[open] summary:after{content:"−"}
+.members{border-top:1px solid var(--line);padding:14px 18px 18px;display:flex;gap:8px;flex-wrap:wrap}
+.pill{border-radius:999px;padding:6px 11px;font-size:.83rem;border:1px solid transparent}
+.occupied{background:#f7e9e7;color:#91483f}.available{background:#eaf2e9;color:#426b43}.reserved{background:#f5efdf;color:#80652d}
+.note{width:100%;color:var(--muted);font-size:.83rem;margin:4px 0}
+.empty{display:none;text-align:center;color:var(--muted);padding:28px}
+footer{text-align:center;color:var(--muted);font-size:.78rem;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>ROLE CHECK</h1><div class="kicker">OFFICIAL ROLE DIRECTORY</div></header>
+<main>
+<div class="tools">
+<input id="search" type="search" placeholder="Buscar personaje o grupo…" aria-label="Buscar">
+<select id="filter" aria-label="Filtrar disponibilidad">
+<option value="all">Todos los estados</option><option value="occupied">Ocupados</option><option value="available">Disponibles</option><option value="reserved">Apartados</option>
+</select>
+</div>
+<p class="summary" id="summary">Directorio de personajes · Consulta pública</p>
+<div id="directory"></div><div class="empty" id="empty">No se encontraron resultados.</div>
+</main>
+<footer>ROLE CHECK · Directorio de consulta</footer>
+<script>
+const groups = {"ENHYPEN": {"occupied": ["Jungwon", "Jay", "Sunghoon", "Sunoo"], "available": ["Jake", "Ni-ki"], "reserved": ["Evan (Heeseung)"]}, "STRAY KIDS": {"occupied": ["Han Jisung", "Felix", "Lee Know", "Changbin", "Bangchan", "Seungmin", "Hyunjin"], "available": ["Jeongin"]}, "IDID": {"occupied": ["Junhyuk"], "available_note": "Resto del grupo disponible"}, "BTS": {"occupied": ["Jungkook", "Taehyung"], "available_note": "Resto del grupo disponible"}, "TXT": {"occupied": ["Yeonjun"], "available_note": "Resto del grupo disponible"}, "CORTIS": {"occupied": ["Seonghyeon", "Martin", "Juhoon"], "available": ["Keonho", "James"]}, "NCT": {"occupied": ["Winwin"]}, "INFLUENCERS": {"occupied": ["Shuudeo"]}, "NEWJEANS": {"occupied": ["Hanni"]}, "KATSEYE": {"occupied": ["Lara", "Megan"]}, "aespa": {"occupied": ["Karina", "Giselle"]}, "TWICE": {"occupied": ["Sana"]}, "BABYMONSTER": {"occupied": ["Asa"]}, "ILLIT": {"occupied": ["Moka"]}, "IVE": {"occupied": ["Wonyoung"]}, "SOLISTAS": {"occupied": ["IU"]}, "HEARTS2HEARTS": {"occupied": ["Ian"]}, "i-dle": {"occupied": ["Miyeon"], "available_note": "Resto del grupo disponible"}, "APARTADOS": {"reserved": ["Jennie"]}};
+const directory = document.getElementById('directory');
+const search = document.getElementById('search');
+const filter = document.getElementById('filter');
+function render(){
+ const q=search.value.trim().toLocaleLowerCase('es');
+ const f=filter.value; directory.innerHTML=''; let shown=0;
+ Object.entries(groups).forEach(([group,items])=>{
+  const entries=[];
+  (items.occupied||[]).forEach(n=>entries.push([n,'occupied','Ocupado']));
+  (items.available||[]).forEach(n=>entries.push([n,'available','Disponible']));
+  (items.reserved||[]).forEach(n=>entries.push([n,'reserved','Apartado']));
+  const groupMatch=group.toLocaleLowerCase('es').includes(q);
+  const matched=entries.filter(([n,s])=>(!q||groupMatch||n.toLocaleLowerCase('es').includes(q))&&(f==='all'||s===f));
+  const noteMatch=items.available_note && (!q||groupMatch||items.available_note.toLocaleLowerCase('es').includes(q))&&(f==='all'||f==='available');
+  if(!matched.length&&!noteMatch)return;
+  const details=document.createElement('details');details.className='group';details.open=!!q;
+  const summary=document.createElement('summary');summary.textContent=group;details.append(summary);
+  const members=document.createElement('div');members.className='members';
+  matched.forEach(([n,s,label])=>{const el=document.createElement('span');el.className='pill '+s;el.textContent=n+' · '+label;members.append(el);shown++;});
+  if(noteMatch){const note=document.createElement('div');note.className='note';note.textContent=items.available_note;members.append(note);}
+  details.append(members);directory.append(details);
+ });
+ document.getElementById('empty').style.display=shown===0&&directory.children.length===0?'block':'none';
+ document.getElementById('summary').textContent=`${directory.children.length} categorías visibles · Consulta pública`;
+}
+search.addEventListener('input',render);filter.addEventListener('change',render);render();
+</script>
+</body></html>
